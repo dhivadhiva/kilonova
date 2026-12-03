@@ -1,0 +1,66 @@
+# Flathub manifest for Kilonova.
+#
+# Repackages the prebuilt Linux tarball attached to the GitHub release (the
+# same binary the release's SHA256SUMS covers), rather than rebuilding the
+# Flutter/Rust toolchain inside the sandbox. Only an x86_64 tarball is
+# published, hence only-arches below and flathub.json.
+id: com.dhivalabs.kilonova
+runtime: org.gnome.Platform
+runtime-version: '51'
+sdk: org.gnome.Sdk
+command: kilonova
+
+finish-args:
+  # Outgoing connections to Monero nodes, light wallet servers and an
+  # optional local Tor/SOCKS5 proxy. Kilonova listens on nothing.
+  - --share=network
+  - --socket=wayland
+  - --socket=fallback-x11
+  # X11 shared memory, needed for fallback-x11.
+  - --share=ipc
+  # GPU acceleration for Flutter's renderer.
+  - --device=dri
+  # Desktop notifications for incoming payments
+  # (flutter_local_notifications_linux talks to this name directly).
+  - --talk-name=org.freedesktop.Notifications
+  # System tray icon (StatusNotifierItem) so syncing can continue with the
+  # window closed. Flatpak itself lets apps own
+  # org.kde.StatusNotifierItem-<pid>-<n>; the app falls back to no tray
+  # when no watcher is present.
+  - --talk-name=org.kde.StatusNotifierWatcher
+  # No --filesystem: opening a QR code image goes through the file chooser
+  # portal, and wallet files live in the app's private data directory.
+
+modules:
+  - name: kilonova
+    buildsystem: simple
+    build-commands:
+      - mkdir -p ${FLATPAK_DEST}/lib/kilonova ${FLATPAK_DEST}/bin
+      - cp -r kilonova/. ${FLATPAK_DEST}/lib/kilonova/
+      - ln -s ${FLATPAK_DEST}/lib/kilonova/kilonova ${FLATPAK_DEST}/bin/kilonova
+      - install -Dm644 ${FLATPAK_ID}.desktop -t ${FLATPAK_DEST}/share/applications/
+      - install -Dm644 ${FLATPAK_ID}.metainfo.xml -t ${FLATPAK_DEST}/share/metainfo/
+      - |
+        for s in 128 256 512; do
+          install -Dm644 icons/${s}.png ${FLATPAK_DEST}/share/icons/hicolor/${s}x${s}/apps/${FLATPAK_ID}.png
+        done
+    sources:
+      - type: archive
+        only-arches:
+          - x86_64
+        url: https://github.com/Dhiva-Labs/kilonova/releases/download/v0.4.0/kilonova-0.4.0-linux-x64.tar.gz
+        sha256: 818611aeb3dbecff35ec412b761b6f2a119804850a5b4a7067a27741f1d83b08
+        dest: kilonova
+      - type: file
+        path: com.dhivalabs.kilonova.desktop
+      - type: file
+        path: com.dhivalabs.kilonova.metainfo.xml
+      - type: file
+        path: icons/128.png
+        dest: icons
+      - type: file
+        path: icons/256.png
+        dest: icons
+      - type: file
+        path: icons/512.png
+        dest: icons
